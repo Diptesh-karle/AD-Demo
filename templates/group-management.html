@@ -1,0 +1,166 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container mt-5">
+    <div class="card shadow-sm p-4">
+        <h4 class="mb-3">Group Management</h4>
+        <p class="text-muted mb-4">Add or remove users from AX3 Protect groups</p>
+
+        {% if message %}
+            <div class="alert alert-info">{{ message }}</div>
+        {% endif %}
+
+        <form method="post" action="/group/manage">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}"/>
+
+            <!-- Username Input -->
+            <div class="mb-3">
+                <label for="username" class="form-label">SGID OR Choose File</label>
+                <textarea
+                 class="form-control"
+                 id="username"
+                 name="username"
+                 rows="5"
+                 placeholder="Enter SGID or upload file"
+                 ></textarea>
+
+                                   <!--ATTACH EXCEL OR CSV-->
+                   <div class="mt-2">
+                   <input type="file" id="fileInput" name="file" accept=".csv,.xlsx">
+                   
+                   <button type="button" id="uploadBtn">Upload</button>
+                   <button type="button" id="clearBtn" disabled>Delete Upload</button>
+                   <div id="uploadMsg" style="display:none; color:green; margin-top:8px;"></div>
+                </div>
+
+            </div>
+
+            <!-- Group Select -->
+            <div class="mb-3">
+                <label for="group-select" class="form-label">Select Group</label>
+                <select class="form-select" id="group-select" name="group" required>
+                    <option></option> <!-- for placeholder -->
+                    {% for group in groups %}
+                        <option value="{{ group }}">{{ group }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-text text-muted">Use the search box to find a group quickly.</small>
+            </div>
+
+            <!-- Action Select -->
+            <div class="mb-4">
+                <label for="action" class="form-label">Action</label>
+                <select name="action" class="form-select" id="action" required>
+                    <option value="add">Add to Group</option>
+                    <option value="remove">Remove from Group</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Submit</button>
+        </form>
+        
+       
+
+        <!-- Optional: show total groups 
+          <p class="mt-3 text-muted">Total groups: {{ groups | length }}</p>-->
+       
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    $("#group-select").select2({
+        placeholder: "Search group...",
+        allowClear: true,
+        width: '100%'  // ensures full width in form
+    });
+});
+</script>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const uploadBtn = document.getElementById("uploadBtn");
+const clearBtn = document.getElementById("clearBtn");
+const uploadMsg = document.getElementById("uploadMsg");
+const usernameField = document.getElementById("username");
+
+fileInput.addEventListener("change", () => {
+    if (fileInput.files.length > 0) {
+        uploadBtn.disabled = false;
+        clearBtn.disabled = false;
+        uploadMsg.style.display = "none";
+    }
+});
+
+uploadBtn.addEventListener("click", () => {
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    fetch("/upload-users", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.users && data.users.length > 0) {
+            // Populate username field (newline separated)
+            usernameField.value = data.users.join("\n");
+
+            uploadMsg.style.display = "block";
+            uploadMsg.style.color = "green";
+            uploadMsg.textContent = `✅ ${data.users.length} users uploaded successfully`;
+        } else {
+            uploadMsg.style.display = "block";
+            uploadMsg.style.color = "red";
+            uploadMsg.textContent = "❌ No users found in file";
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        uploadMsg.style.display = "block";
+        uploadMsg.style.color = "red";
+        uploadMsg.textContent = "❌ Failed to upload file";
+    });
+});
+
+clearBtn.addEventListener("click", () => {
+    fileInput.value = "";
+    usernameField.value = "";
+    uploadBtn.disabled = true;
+    clearBtn.disabled = true;
+
+    uploadMsg.style.display = "none";
+});
+</script>
+
+
+</body>
+</html>
+
+{% if report %}
+<hr>
+<h5>Operation Report</h5>
+
+<table class="table table-sm table-bordered">
+  <thead class="table-light">
+    <tr>
+      <th>SGID</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in report %}
+    <tr>
+      <td>{{ row.SGID }}</td>
+      <td>{{ row.Status }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<a href="/reports/last/download-xlsx" class="btn btn-outline-success">
+  Download Excel Report
+</a>
+{% endif %}
+
+{% endblock %}
