@@ -1,0 +1,27 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/Diptesh-karle/AD-Demo'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'mvn clean package' // or your chosen build
+            }
+        }
+        stage('Deploy to RHEL') {
+            steps {
+                sshagent(['ad-demo']) {
+                    //sh '''
+                    //scp target/myapp.jar youruser@rhel-ip:/opt/apps/
+                    //ssh youruser@rhel-ip 'sudo systemctl restart myapp.service'
+                    //'''
+                    ssh root@192.168.159.129
+                }
+            }
+        }
+    }
+}
